@@ -13,6 +13,7 @@ from app import seed
 from app.routers import setup, auth, users, roles, trips 
 from app.routers import setup, auth, users, roles, trips, catalog
 from app.routers import share
+from app.routers import community
 
 settings = get_settings()
 
@@ -67,6 +68,7 @@ app.include_router(roles.router)
 app.include_router(trips.router)
 app.include_router(catalog.router)
 app.include_router(share.router)
+app.include_router(community.router)
 
 
 # Uploaded profile photos (see routers/users.py upload_my_photo)

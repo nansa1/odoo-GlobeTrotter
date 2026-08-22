@@ -129,3 +129,32 @@ export interface CatalogCity {
   popularity: number;
   image_url?: string | null;
 }
+
+// --- Community tab (Screen 10) -------------------------------------------
+
+export type CommunityCategory = "story" | "tip" | "review" | "photo";
+
+export interface PostAuthor {
+  id: number;
+  username: string;
+  first_name?: string | null;
+  last_name?: string | null;
+  photo_url?: string | null;
+}
+
+export interface CommunityPost {
+  id: number;
+  title: string;
+  body: string;
+  city?: string | null;
+  country?: string | null;
+  category: CommunityCategory | string;
+  cover_photo?: string | null;
+  trip_id?: number | null;
+  likes_count: number;
+  liked_by_me: boolean;
+  created_at: string;
+  author: PostAuthor;
+}
+
+export type CommunitySortBy = "newest" | "oldest" | "popular";

@@ -14,6 +14,7 @@ from app.models.setup_state import SetupState
 from app.models.user import User
 
 from app.models.catalog import City, CatalogActivity
+from app.models.community import CommunityPost
 
 DEFAULT_PERMISSIONS = [
     ("users:read", "View admin users"),
@@ -85,6 +86,7 @@ def run_seed(db: Session) -> None:
     seed_member_role(db)
     seed_setup_state(db)
     seed_catalog(db)
+    seed_community_posts(db)
 
 
 CATALOG_CITIES = [
@@ -197,5 +199,63 @@ def seed_catalog(db: Session) -> None:
         db.add(CatalogActivity(
             city_id=city.id, name=activity_name, category=category,
             typical_cost=cost, description=description,
+        ))
+    db.commit()
+
+
+# (title, body, city, country, category)
+COMMUNITY_POSTS = [
+    (
+        "5 days in Goa without breaking the bank",
+        "Stayed in a beach hut near Anjuna for ₹800/night, rented a scooter for the whole "
+        "trip, and still had money left over for a sunset cruise. Beach shacks are way "
+        "cheaper than the resort restaurants -- ask any local which one they eat at.",
+        "Goa", "India", "tip",
+    ),
+    (
+        "Sunrise trek up Mount Batur was worth the 3am wake-up",
+        "Our guide got us to the summit right as the sky turned orange over the crater lake. "
+        "Bring a jacket, it's colder than you'd expect for Bali. Breakfast at the top (eggs "
+        "steamed in the volcanic vents!) was a nice touch.",
+        "Bali", "Indonesia", "story",
+    ),
+    (
+        "Amber Fort at opening time > any other time",
+        "Went right when it opened at 8am and had entire courtyards to ourselves for photos. "
+        "By 10am it's shoulder to shoulder with tour groups. Elephant ride up is fun but the "
+        "jeep is faster if you're short on time.",
+        "Jaipur", "India", "tip",
+    ),
+    (
+        "TeamLab in Tokyo is unlike anything I've seen",
+        "Spent almost 3 hours just wandering the rooms. Wear something you don't mind getting "
+        "a little wet in the water room. Book tickets at least a week ahead, it sells out.",
+        "Tokyo", "Japan", "review",
+    ),
+    (
+        "Desert safari in Dubai: is it worth it?",
+        "Dune bashing was more intense than I expected -- if you get carsick, sit up front. "
+        "The camp dinner + BBQ afterward was honestly the best part, live music and all.",
+        "Dubai", "UAE", "review",
+    ),
+]
+
+
+def seed_community_posts(db: Session) -> None:
+    """Demo content for the Community tab so a fresh install doesn't demo
+    with an empty feed. Attaches posts to whichever user was created first
+    (normally the admin from first-time setup), so this quietly no-ops on
+    the very first boot (no users yet) and fills in on the next restart."""
+    if db.query(CommunityPost).first():
+        return  # already seeded
+
+    author = db.query(User).order_by(User.id).first()
+    if not author:
+        return  # no users yet -- picked up automatically on a later restart
+
+    for title, body, city, country, category in COMMUNITY_POSTS:
+        db.add(CommunityPost(
+            user_id=author.id, title=title, body=body,
+            city=city, country=country, category=category,
         ))
     db.commit()

@@ -9,6 +9,7 @@ const navItems = [
   { to: "/trips", label: "My Trips", icon: "🧳", end: true },
   { to: "/calendar", label: "Calendar", icon: "📅", end: true },
   { to: "/explore", label: "Explore", icon: "🔍", end: true },
+  { to: "/community", label: "Community", icon: "💬", end: true },
 ];
 
 const settingsPermissions = ["users:read", "users:manage", "roles:read", "roles:manage"];
