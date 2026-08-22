@@ -39,7 +39,9 @@ export default {
       },
       boxShadow: {
         card: "0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 1px rgba(15, 23, 42, 0.03)",
-        raised: "0 12px 40px -12px rgba(15, 23, 42, 0.25)",
+        // Pulled in from 40px/0.25 -- enterprise dashboards keep elevation
+        // subtle so a hovered card doesn't compete with the data on it.
+        raised: "0 8px 20px -8px rgba(15, 23, 42, 0.16)",
       },
     },
   },

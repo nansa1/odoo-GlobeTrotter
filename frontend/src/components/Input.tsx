@@ -19,8 +19,11 @@ export default function Input({ label, error, className, id, ...rest }: Props) {
         id={inputId}
         className={clsx(
           "w-full rounded-control border border-border bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-faint",
-          "focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20",
-          error && "border-danger focus:border-danger focus:ring-danger/20",
+          "transition-[border-color,box-shadow] duration-150 ease-out",
+          // 3px/20% ring read heavy at this radius -- 2px/12% is closer to
+          // what Linear/Stripe use: visible, not a glow.
+          "focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/12",
+          error && "border-danger focus:border-danger focus:ring-danger/12",
           className
         )}
         {...rest}

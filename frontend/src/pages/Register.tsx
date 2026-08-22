@@ -1,6 +1,11 @@
+/**
+ * Register, redesigned to match the new split-screen Login. Same photo
+ * panel treatment, but the ratio flips (image narrower, form wider) since
+ * this form has far more fields than Login and needs the room. Still not
+ * built on <AuthCard> -- see Login.tsx's comment for why.
+ */
 import { useState, useRef, type FormEvent } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import AuthCard from "../components/AuthCard";
 import Input from "../components/Input";
 import Button from "../components/Button";
 import Alert from "../components/Alert";
@@ -99,102 +104,128 @@ export default function Register() {
     }
   };
 
-  const avatar = (
-    <div className="mb-4">
-      <button
-        type="button"
-        onClick={() => fileInputRef.current?.click()}
-        className="mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border border-border bg-bg text-xs font-medium text-ink-faint transition-colors hover:border-primary"
-        title="Add a profile photo"
-      >
-        {photoPreview ? (
-          <img src={photoPreview} alt="Profile preview" className="h-full w-full object-cover" />
-        ) : (
-          "Photo"
-        )}
-      </button>
-      <input ref={fileInputRef} type="file" accept="image/*" onChange={onPhotoChange} className="hidden" />
-      <p className="mt-1.5 text-center text-[11px] text-ink-faint">
-        {photoPreview ? "Click to change" : "Click to add a photo (optional)"}
-      </p>
-    </div>
-  );
-
   return (
-    <AuthCard title="Create your account" subtitle="Fill in your details to get started" wide avatar={avatar}>
-      <form onSubmit={onSubmit} className="space-y-5">
-        {error && <Alert>{error}</Alert>}
+    <div className="grid min-h-screen grid-cols-1 lg:grid-cols-5">
+      {/* Photo panel -- narrower than Login's (2/5 vs 3/5), since this form
+          needs the room. Hidden below lg, same as Login. */}
+      <div className="relative hidden lg:col-span-2 lg:block">
+        <img src="/login-bg.webp" alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-black/10" />
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input label="First Name" value={form.first_name} onChange={set("first_name")} required autoFocus />
-          <Input label="Last Name" value={form.last_name} onChange={set("last_name")} required />
-          <Input
-            label="Email Address"
-            type="email"
-            autoComplete="email"
-            value={form.email}
-            onChange={set("email")}
-            required
-          />
-          <Input label="Phone Number" type="tel" value={form.phone} onChange={set("phone")} />
-          <Input label="City" value={form.city} onChange={set("city")} />
-          <Input label="Country" value={form.country} onChange={set("country")} />
+        <div className="relative flex h-full flex-col justify-between p-10">
+          <span className="font-display text-xl font-bold tracking-tight text-white">GlobeTrotter</span>
+          <div>
+            <p className="font-display text-2xl font-semibold leading-tight text-white">
+              Every trip starts here.
+            </p>
+            <p className="mt-3 text-sm text-white/80">
+              Create your account and start building your first itinerary.
+            </p>
+          </div>
         </div>
+      </div>
 
-        <div className="space-y-1.5">
-          <label htmlFor="additional-info" className="block text-sm font-medium text-ink">
-            Additional Information
-          </label>
-          <textarea
-            id="additional-info"
-            rows={3}
-            value={form.additional_info}
-            onChange={set("additional_info")}
-            placeholder="Anything else you'd like us to know..."
-            className="w-full rounded-control border border-border bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-          />
+      {/* Form panel */}
+      <div className="flex items-center justify-center bg-bg px-6 py-12 lg:col-span-3">
+        <div className="w-full max-w-xl">
+          <div className="mb-8 lg:hidden">
+            <span className="font-display text-xl font-bold tracking-tight text-ink">GlobeTrotter</span>
+          </div>
+
+          <div className="flex items-start justify-between gap-6">
+            <div>
+              <h1 className="font-display text-2xl font-bold text-ink">Create your account</h1>
+              <p className="mt-1.5 text-sm text-ink-muted">Fill in your details to get started</p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-surface text-[11px] font-medium text-ink-faint transition-colors hover:border-primary"
+              title="Add a profile photo"
+            >
+              {photoPreview ? (
+                <img src={photoPreview} alt="Profile preview" className="h-full w-full object-cover" />
+              ) : (
+                "Photo"
+              )}
+            </button>
+            <input ref={fileInputRef} type="file" accept="image/*" onChange={onPhotoChange} className="hidden" />
+          </div>
+
+          <form onSubmit={onSubmit} className="mt-8 space-y-5">
+            {error && <Alert>{error}</Alert>}
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Input label="First Name" value={form.first_name} onChange={set("first_name")} required autoFocus />
+              <Input label="Last Name" value={form.last_name} onChange={set("last_name")} required />
+              <Input
+                label="Email Address"
+                type="email"
+                autoComplete="email"
+                value={form.email}
+                onChange={set("email")}
+                required
+              />
+              <Input label="Phone Number" type="tel" value={form.phone} onChange={set("phone")} />
+              <Input label="City" value={form.city} onChange={set("city")} />
+              <Input label="Country" value={form.country} onChange={set("country")} />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="additional-info" className="block text-sm font-medium text-ink">
+                Additional Information
+              </label>
+              <textarea
+                id="additional-info"
+                rows={3}
+                value={form.additional_info}
+                onChange={set("additional_info")}
+                placeholder="Anything else you'd like us to know..."
+                className="w-full rounded-control border border-border bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 border-t border-border pt-5 sm:grid-cols-2">
+              <Input
+                label="Username"
+                autoComplete="username"
+                value={form.username}
+                onChange={set("username")}
+                required
+              />
+              <div />
+              <Input
+                label="Password"
+                type="password"
+                autoComplete="new-password"
+                value={form.password}
+                onChange={set("password")}
+                required
+              />
+              <Input
+                label="Confirm Password"
+                type="password"
+                autoComplete="new-password"
+                value={form.confirm_password}
+                onChange={set("confirm_password")}
+                required
+              />
+            </div>
+
+            <Button type="submit" loading={loading} className="w-full">
+              Create account
+            </Button>
+          </form>
+
+          <p className="mt-6 text-center text-sm text-ink-muted">
+            Already have an account?{" "}
+            <Link to="/login" className="font-medium text-primary hover:underline">
+              Sign in
+            </Link>
+          </p>
         </div>
-
-        {/* Login credentials -- not shown on the wireframe, but a working
-            account needs them, so they're collected here. */}
-        <div className="grid grid-cols-1 gap-4 border-t border-border pt-5 sm:grid-cols-2">
-          <Input
-            label="Username"
-            autoComplete="username"
-            value={form.username}
-            onChange={set("username")}
-            required
-          />
-          <div />
-          <Input
-            label="Password"
-            type="password"
-            autoComplete="new-password"
-            value={form.password}
-            onChange={set("password")}
-            required
-          />
-          <Input
-            label="Confirm Password"
-            type="password"
-            autoComplete="new-password"
-            value={form.confirm_password}
-            onChange={set("confirm_password")}
-            required
-          />
-        </div>
-
-        <Button type="submit" loading={loading} className="w-full">
-          Register
-        </Button>
-      </form>
-
-      <p className="mt-6 text-center text-sm text-ink-muted">
-        Already have an account?{" "}
-        <Link to="/login" className="font-medium text-primary hover:underline">
-          Sign in
-        </Link>
-      </p>
-    </AuthCard>
+      </div>
+    </div>
   );
 }
