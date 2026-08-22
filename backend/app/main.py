@@ -15,6 +15,7 @@ from app.routers import setup, auth, users, roles, trips, catalog
 from app.routers import share
 from app.routers import community
 from app.routers import admin
+from app.routers import ai_plan
 
 settings = get_settings()
 
@@ -75,6 +76,7 @@ app.include_router(catalog.router)
 app.include_router(share.router)
 app.include_router(community.router)
 app.include_router(admin.router)
+app.include_router(ai_plan.router)
 
 
 # Uploaded profile photos (see routers/users.py upload_my_photo)

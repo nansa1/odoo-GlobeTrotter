@@ -60,12 +60,20 @@ export default function Dashboard() {
           <h1 className="font-display text-2xl font-bold text-ink">Welcome back, {user?.first_name || user?.username}</h1>
           <p className="mt-1 text-sm text-ink-muted">Where to next?</p>
         </div>
-        <Link
-          to="/trips/new"
-          className="inline-flex items-center justify-center gap-2 rounded-control bg-primary px-4 py-2.5 text-sm font-semibold text-primary-contrast transition-colors hover:bg-primary-hover"
-        >
-          + Plan a Trip
-        </Link>
+        <div className="flex shrink-0 items-center gap-2">
+          <Link
+            to="/trips/ai-plan"
+            className="inline-flex items-center justify-center gap-2 rounded-control border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-bg"
+          >
+            ✨ Plan it for me
+          </Link>
+          <Link
+            to="/trips/new"
+            className="inline-flex items-center justify-center gap-2 rounded-control bg-primary px-4 py-2.5 text-sm font-semibold text-primary-contrast transition-colors hover:bg-primary-hover"
+          >
+            + Plan a Trip
+          </Link>
+        </div>
       </div>
 
       {error && <Alert>{error}</Alert>}

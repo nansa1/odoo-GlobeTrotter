@@ -26,6 +26,7 @@ import PublicItineraryView from "./pages/trips/PublicItineraryView";
 import CalendarView from "./pages/trips/CalendarView";
 import Community from "./pages/Community";
 import AdminPanel from "./pages/AdminPanel";
+import AiPlanTrip from "./pages/trips/AiPlanTrip";
 
 // /reset-password needs auth but must NOT run the must_reset_password
 // redirect from ProtectedRoute (that would just bounce it back to itself).
@@ -213,7 +214,7 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
-
+            <Route path="/trips/ai-plan" element={<AiPlanTrip />} />
             <Route path="/unauthorized" element={<Unauthorized />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
