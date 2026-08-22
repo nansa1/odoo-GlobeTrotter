@@ -16,6 +16,8 @@ import NotFound from "./pages/NotFound";
 import FirstTimeSetup from "./pages/setup/FirstTimeSetup";
 import UsersPage from "./pages/system-settings/Users";
 import RolesPage from "./pages/system-settings/Roles";
+import ItineraryBuilder from "./pages/trips/ItineraryBuilder";
+import CreateTrip from "./pages/CreateTrip";
 
 // /reset-password needs auth but must NOT run the must_reset_password
 // redirect from ProtectedRoute (that would just bounce it back to itself).
@@ -82,6 +84,27 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+
+            <Route
+                path="/trips/new"
+                element={
+                  <ProtectedRoute>
+                    <AppLayout>
+                      <CreateTrip />
+                    </AppLayout>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/trips/:tripId"
+                element={
+                  <ProtectedRoute>
+                    <AppLayout>
+                      <ItineraryBuilder />
+                    </AppLayout>
+                  </ProtectedRoute>
+                }
+              />
 
             <Route
               path="/system-settings/users"

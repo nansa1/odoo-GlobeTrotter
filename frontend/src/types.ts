@@ -35,3 +35,58 @@ export interface TokenResponse {
   token_type: string;
   user: User;
 }
+
+export interface Activity {
+  id: number;
+  stop_id: number;
+  name: string;
+  category?: string | null;
+  cost: string;        // Decimal comes back as a string from the API
+  day_number: number;
+  notes?: string | null;
+}
+
+export interface Stop {
+  id: number;
+  trip_id: number;
+  city: string;
+  country?: string | null;
+  start_date: string;  // ISO date, e.g. "2026-09-01"
+  end_date: string;
+  order_index: number;
+  activities: Activity[];
+}
+
+export type TripStatus = "upcoming" | "ongoing" | "completed";
+
+export interface Trip {
+  id: number;
+  user_id: number;
+  name: string;
+  description?: string | null;
+  start_date: string;
+  end_date: string;
+  cover_photo?: string | null;
+  status: TripStatus;
+  stops: Stop[];
+}
+
+export interface TripSummary {
+  id: number;
+  name: string;
+  description?: string | null;
+  start_date: string;
+  end_date: string;
+  cover_photo?: string | null;
+  status: TripStatus;
+  stop_count: number;
+}
+
+export interface BudgetSummary {
+  trip_id: number;
+  total_cost: string;
+  num_days: number;
+  avg_cost_per_day: string;
+  by_category: { category: string; total: string }[];
+  by_stop: { stop_id: number; city: string; total: string }[];
+}
