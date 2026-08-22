@@ -11,6 +11,7 @@ from app.core.database import Base, engine, SessionLocal
 from app.routers import setup, auth, users, roles
 from app import seed
 from app.routers import setup, auth, users, roles, trips 
+from app.routers import setup, auth, users, roles, trips, catalog
 
 settings = get_settings()
 
@@ -45,8 +46,9 @@ app.include_router(setup.router)
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(roles.router)
-app.include_router(roles.router)
 app.include_router(trips.router)
+app.include_router(catalog.router) 
+
 
 # Uploaded profile photos (see routers/users.py upload_my_photo)
 MEDIA_DIR = Path(__file__).resolve().parent / "media"

@@ -90,3 +90,22 @@ export interface BudgetSummary {
   by_category: { category: string; total: string }[];
   by_stop: { stop_id: number; city: string; total: string }[];
 }
+
+export interface CatalogActivity {
+  id: number;
+  city_id: number;
+  name: string;
+  category: string;
+  typical_cost: string;
+  description?: string | null;
+}
+
+export interface CatalogCity {
+  id: number;
+  name: string;
+  country: string;
+  region?: string | null;
+  cost_index?: string | null;
+  popularity: number;
+  image_url?: string | null;
+}

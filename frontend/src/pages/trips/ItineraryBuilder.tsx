@@ -7,6 +7,11 @@ import Button from "../../components/Button";
 import Alert from "../../components/Alert";
 import BudgetChart from "../../components/BudgetChart";
 import { extractErrorMessage } from "../../api/client";
+import CityPickerModal from "../../components/CityPickerModal";
+import ActivityPickerModal from "../../components/ActivityPickerModal";
+import type { CatalogCity, CatalogActivity as CatalogActivityType } from "../../types";
+import { searchCities } from "../../api/catalog";
+import Modal from "../../components/Modal";
 
 export default function ItineraryBuilder() {
   const { tripId } = useParams<{ tripId: string }>();
@@ -95,7 +100,7 @@ export default function ItineraryBuilder() {
               ))}
             </div>
 
-            <AddActivityForm stopId={stop.id} startDate={stop.start_date} endDate={stop.end_date} onAdded={load} />
+            <AddActivityForm stopId={stop.id} stopCity={stop.city} startDate={stop.start_date} endDate={stop.end_date} onAdded={load} />
           </div>
         ))}
       </div>
@@ -110,6 +115,7 @@ function AddStopForm({ tripId, onAdded }: { tripId: number; onAdded: () => void 
   const [endDate, setEndDate] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -126,9 +132,24 @@ function AddStopForm({ tripId, onAdded }: { tripId: number; onAdded: () => void 
     }
   };
 
+  const onCitySelected = (picked: CatalogCity) => {
+    setCity(picked.name);
+    setCountry(picked.country);
+    setPickerOpen(false);
+  };
+
   return (
     <form onSubmit={onSubmit} className="rounded-card border border-border bg-surface p-5 shadow-card">
-      <p className="mb-3 text-sm font-semibold text-ink">Add a Stop</p>
+      <div className="mb-3 flex items-center justify-between">
+        <p className="text-sm font-semibold text-ink">Add a Stop</p>
+        <button
+          type="button"
+          onClick={() => setPickerOpen(true)}
+          className="text-xs font-medium text-primary hover:underline"
+        >
+          🔍 Browse Cities
+        </button>
+      </div>
       {error && <div className="mb-3"><Alert>{error}</Alert></div>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Input placeholder="City" value={city} onChange={(e) => setCity(e.target.value)} required />
@@ -137,6 +158,8 @@ function AddStopForm({ tripId, onAdded }: { tripId: number; onAdded: () => void 
         <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} required />
       </div>
       <Button type="submit" loading={loading} className="mt-3" variant="secondary">+ Add Stop</Button>
+
+      {pickerOpen && <CityPickerModal onClose={() => setPickerOpen(false)} onSelect={onCitySelected} />}
     </form>
   );
 }
@@ -169,11 +192,13 @@ function buildDayOptions(startDate: string, endDate: string) {
 
 function AddActivityForm({
   stopId,
+  stopCity,
   startDate,
   endDate,
   onAdded,
 }: {
   stopId: number;
+  stopCity: string;
   startDate: string;
   endDate: string;
   onAdded: () => void;
@@ -186,63 +211,125 @@ function AddActivityForm({
   const [cost, setCost] = useState("");
   const [dayNumber, setDayNumber] = useState(dayOptions[0].dayNumber);
   const [loading, setLoading] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerCityId, setPickerCityId] = useState<number | null>(null);
 
   const isCustom = category === "Custom";
   const resolvedCategory = isCustom ? customCategory.trim() : category;
 
-  const onSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  const submitActivity = async (data: { name: string; category?: string; cost: number; day_number: number }) => {
     setLoading(true);
     try {
-      await addActivity(stopId, {
-        name: name.trim(),
-        category: resolvedCategory || undefined,
-        cost: cost ? Number(cost) : 0,
-        day_number: dayNumber,
-      });
-      setName(""); setCategory(ACTIVITY_CATEGORIES[0]); setCustomCategory(""); setCost("");
-      setDayNumber(dayOptions[0].dayNumber);
+      await addActivity(stopId, data);
       onAdded();
     } finally {
       setLoading(false);
     }
   };
 
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    await submitActivity({
+      name: name.trim(),
+      category: resolvedCategory || undefined,
+      cost: cost ? Number(cost) : 0,
+      day_number: dayNumber,
+    });
+    setName(""); setCategory(ACTIVITY_CATEGORIES[0]); setCustomCategory(""); setCost("");
+    setDayNumber(dayOptions[0].dayNumber);
+  };
+
+  const onCatalogPick = async (activity: CatalogActivityType) => {
+    setPickerOpen(false);
+    await submitActivity({
+      name: activity.name,
+      category: activity.category,
+      cost: Number(activity.typical_cost),
+      day_number: dayOptions[0].dayNumber,
+    });
+  };
+
   const selectClass =
     "h-[42px] rounded-control border border-border bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 
   return (
-    <form onSubmit={onSubmit} className="mt-3 flex flex-wrap items-end gap-2 border-t border-border pt-3">
-      <Input placeholder="Activity" value={name} onChange={(e) => setName(e.target.value)} required className="flex-1 min-w-[140px]" />
+    <div className="mt-3 border-t border-border pt-3">
+      <div className="mb-2 flex items-center justify-between">
+        <p className="text-xs font-medium text-ink-faint">Add an activity</p>
+        <button
+          type="button"
+          onClick={() => setPickerOpen(true)}
+          className="text-xs font-medium text-primary hover:underline"
+        >
+          🔍 Browse Activities in {stopCity}
+        </button>
+      </div>
+      <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-2">
+        <Input placeholder="Activity" value={name} onChange={(e) => setName(e.target.value)} required className="flex-1 min-w-[140px]" />
 
-      <select value={category} onChange={(e) => setCategory(e.target.value)} className={`${selectClass} w-36`}>
-        {ACTIVITY_CATEGORIES.map((c) => (
-          <option key={c} value={c}>{c}</option>
-        ))}
-        <option value="Custom">Custom...</option>
-      </select>
+        <select value={category} onChange={(e) => setCategory(e.target.value)} className={`${selectClass} w-36`}>
+          {ACTIVITY_CATEGORIES.map((c) => (
+            <option key={c} value={c}>{c}</option>
+          ))}
+          <option value="Custom">Custom...</option>
+        </select>
 
-      {isCustom && (
-        <Input
-          placeholder="Custom category"
-          value={customCategory}
-          onChange={(e) => setCustomCategory(e.target.value)}
-          className="w-36"
-        />
+        {isCustom && (
+          <Input
+            placeholder="Custom category"
+            value={customCategory}
+            onChange={(e) => setCustomCategory(e.target.value)}
+            className="w-36"
+          />
+        )}
+
+        <select
+          value={dayNumber}
+          onChange={(e) => setDayNumber(Number(e.target.value))}
+          className={`${selectClass} w-36`}
+        >
+          {dayOptions.map((d) => (
+            <option key={d.dayNumber} value={d.dayNumber}>{d.label}</option>
+          ))}
+        </select>
+
+        <Input placeholder="Cost" type="number" min={0} step="0.01" value={cost} onChange={(e) => setCost(e.target.value)} className="w-24" />
+        <Button type="submit" loading={loading} variant="secondary">Add</Button>
+      </form>
+
+      {pickerOpen && (
+        <ActivityCityResolver stopCity={stopCity} onClose={() => setPickerOpen(false)} onSelect={onCatalogPick} />
       )}
-
-      <select
-        value={dayNumber}
-        onChange={(e) => setDayNumber(Number(e.target.value))}
-        className={`${selectClass} w-36`}
-      >
-        {dayOptions.map((d) => (
-          <option key={d.dayNumber} value={d.dayNumber}>{d.label}</option>
-        ))}
-      </select>
-
-      <Input placeholder="Cost" type="number" min={0} step="0.01" value={cost} onChange={(e) => setCost(e.target.value)} className="w-24" />
-      <Button type="submit" loading={loading} variant="secondary">Add</Button>
-    </form>
+    </div>
   );
+}
+function ActivityCityResolver({
+  stopCity,
+  onClose,
+  onSelect,
+}: {
+  stopCity: string;
+  onClose: () => void;
+  onSelect: (activity: CatalogActivityType) => void;
+}) {
+  const [cityId, setCityId] = useState<number | null | "not-found">(null);
+
+  useEffect(() => {
+    searchCities({ search: stopCity }).then((results) => {
+      const exact = results.find((c) => c.name.toLowerCase() === stopCity.toLowerCase());
+      setCityId(exact ? exact.id : results[0]?.id ?? "not-found");
+    });
+  }, [stopCity]);
+
+  if (cityId === null) return null; // resolving, no modal yet
+  if (cityId === "not-found") {
+    return (
+      <Modal title={`Popular in ${stopCity}`} onClose={onClose}>
+        <p className="py-6 text-center text-sm text-ink-faint">
+          No catalog activities for "{stopCity}" yet — try the free-text form above instead.
+        </p>
+      </Modal>
+    );
+  }
+  return <ActivityPickerModal cityId={cityId} cityName={stopCity} onClose={onClose} onSelect={onSelect} />;
 }
