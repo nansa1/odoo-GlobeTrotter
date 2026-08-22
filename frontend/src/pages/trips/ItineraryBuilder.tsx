@@ -5,6 +5,7 @@ import type { Trip, BudgetSummary } from "../../types";
 import Input from "../../components/Input";
 import Button from "../../components/Button";
 import Alert from "../../components/Alert";
+import BudgetChart from "../../components/BudgetChart";
 import { extractErrorMessage } from "../../api/client";
 
 export default function ItineraryBuilder() {
@@ -28,15 +29,27 @@ export default function ItineraryBuilder() {
   return (
     <div className="space-y-6">
       <div>
-        <Link to="/" className="text-xs font-medium text-ink-faint hover:text-ink">← Back to trips</Link>
-        <h1 className="mt-1 font-display text-2xl font-bold text-ink">{trip.name}</h1>
-        <p className="text-sm text-ink-muted">
-          {trip.start_date} → {trip.end_date}
-          {budget && ` · ₹${budget.total_cost} total · ₹${Number(budget.avg_cost_per_day).toFixed(0)}/day`}
-        </p>
+        <Link to="/trips" className="text-xs font-medium text-ink-faint hover:text-ink">← Back to trips</Link>
+        <div className="mt-1 flex items-center justify-between gap-4">
+          <div>
+            <h1 className="font-display text-2xl font-bold text-ink">{trip.name}</h1>
+            <p className="text-sm text-ink-muted">
+              {trip.start_date} → {trip.end_date}
+              {budget && ` · ₹${Number(budget.total_cost).toFixed(2)} total · ₹${Number(budget.avg_cost_per_day).toFixed(2)}/day`}
+            </p>
+          </div>
+          <Link
+            to={`/trips/${trip.id}/view`}
+            className="shrink-0 rounded-control border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-bg"
+          >
+            View Itinerary →
+          </Link>
+        </div>
       </div>
 
       <AddStopForm tripId={id} onAdded={load} />
+
+      {budget && <BudgetChart budget={budget} />}
 
       <div className="space-y-4">
         {trip.stops.length === 0 && (
@@ -69,7 +82,7 @@ export default function ItineraryBuilder() {
                     {a.category && <span className="ml-2 text-xs text-ink-faint">{a.category}</span>}
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="text-ink-muted">₹{a.cost}</span>
+                    <span className="text-ink-muted">₹{Number(a.cost).toFixed(2)}</span>
                     <button
                       onClick={() => deleteActivity(a.id).then(load)}
                       className="text-ink-faint hover:text-danger"
@@ -82,7 +95,7 @@ export default function ItineraryBuilder() {
               ))}
             </div>
 
-            <AddActivityForm stopId={stop.id} onAdded={load} />
+            <AddActivityForm stopId={stop.id} startDate={stop.start_date} endDate={stop.end_date} onAdded={load} />
           </div>
         ))}
       </div>
@@ -128,12 +141,54 @@ function AddStopForm({ tripId, onAdded }: { tripId: number; onAdded: () => void 
   );
 }
 
-function AddActivityForm({ stopId, onAdded }: { stopId: number; onAdded: () => void }) {
+const ACTIVITY_CATEGORIES = [
+  "Sightseeing",
+  "Food",
+  "Adventure",
+  "Transport",
+  "Stay",
+  "Shopping",
+  "Entertainment",
+  "Other",
+];
+
+/** Builds { dayNumber, label } for every day in a stop's date range, e.g.
+ *  Day 1 = the stop's start_date, Day 2 = start_date + 1, ... up to end_date. */
+function buildDayOptions(startDate: string, endDate: string) {
+  const start = new Date(startDate + "T00:00:00");
+  const end = new Date(endDate + "T00:00:00");
+  const dayCount = Math.max(Math.round((end.getTime() - start.getTime()) / 86400000) + 1, 1);
+
+  return Array.from({ length: dayCount }, (_, i) => {
+    const date = new Date(start);
+    date.setDate(date.getDate() + i);
+    const label = date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    return { dayNumber: i + 1, label: `Day ${i + 1} (${label})` };
+  });
+}
+
+function AddActivityForm({
+  stopId,
+  startDate,
+  endDate,
+  onAdded,
+}: {
+  stopId: number;
+  startDate: string;
+  endDate: string;
+  onAdded: () => void;
+}) {
+  const dayOptions = buildDayOptions(startDate, endDate);
+
   const [name, setName] = useState("");
-  const [category, setCategory] = useState("");
+  const [category, setCategory] = useState(ACTIVITY_CATEGORIES[0]);
+  const [customCategory, setCustomCategory] = useState("");
   const [cost, setCost] = useState("");
-  const [dayNumber, setDayNumber] = useState("1");
+  const [dayNumber, setDayNumber] = useState(dayOptions[0].dayNumber);
   const [loading, setLoading] = useState(false);
+
+  const isCustom = category === "Custom";
+  const resolvedCategory = isCustom ? customCategory.trim() : category;
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -141,22 +196,51 @@ function AddActivityForm({ stopId, onAdded }: { stopId: number; onAdded: () => v
     try {
       await addActivity(stopId, {
         name: name.trim(),
-        category: category.trim() || undefined,
+        category: resolvedCategory || undefined,
         cost: cost ? Number(cost) : 0,
-        day_number: Number(dayNumber) || 1,
+        day_number: dayNumber,
       });
-      setName(""); setCategory(""); setCost(""); setDayNumber("1");
+      setName(""); setCategory(ACTIVITY_CATEGORIES[0]); setCustomCategory(""); setCost("");
+      setDayNumber(dayOptions[0].dayNumber);
       onAdded();
     } finally {
       setLoading(false);
     }
   };
 
+  const selectClass =
+    "h-[42px] rounded-control border border-border bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+
   return (
     <form onSubmit={onSubmit} className="mt-3 flex flex-wrap items-end gap-2 border-t border-border pt-3">
       <Input placeholder="Activity" value={name} onChange={(e) => setName(e.target.value)} required className="flex-1 min-w-[140px]" />
-      <Input placeholder="Category" value={category} onChange={(e) => setCategory(e.target.value)} className="w-32" />
-      <Input placeholder="Day #" type="number" min={1} value={dayNumber} onChange={(e) => setDayNumber(e.target.value)} className="w-20" />
+
+      <select value={category} onChange={(e) => setCategory(e.target.value)} className={`${selectClass} w-36`}>
+        {ACTIVITY_CATEGORIES.map((c) => (
+          <option key={c} value={c}>{c}</option>
+        ))}
+        <option value="Custom">Custom...</option>
+      </select>
+
+      {isCustom && (
+        <Input
+          placeholder="Custom category"
+          value={customCategory}
+          onChange={(e) => setCustomCategory(e.target.value)}
+          className="w-36"
+        />
+      )}
+
+      <select
+        value={dayNumber}
+        onChange={(e) => setDayNumber(Number(e.target.value))}
+        className={`${selectClass} w-36`}
+      >
+        {dayOptions.map((d) => (
+          <option key={d.dayNumber} value={d.dayNumber}>{d.label}</option>
+        ))}
+      </select>
+
       <Input placeholder="Cost" type="number" min={0} step="0.01" value={cost} onChange={(e) => setCost(e.target.value)} className="w-24" />
       <Button type="submit" loading={loading} variant="secondary">Add</Button>
     </form>

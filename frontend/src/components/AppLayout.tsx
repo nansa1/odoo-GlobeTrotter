@@ -6,6 +6,7 @@ import clsx from "./clsx";
 
 const navItems = [
   { to: "/", label: "Dashboard", icon: "▦", end: true },
+  { to: "/trips", label: "My Trips", icon: "🧳", end: true },
 ];
 
 const settingsPermissions = ["users:read", "users:manage", "roles:read", "roles:manage"];
