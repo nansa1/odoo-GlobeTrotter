@@ -52,6 +52,12 @@ class StopUpdate(BaseModel):
     order_index: int | None = None
 
 
+class StopReorderRequest(BaseModel):
+    """New stop order for a trip, expressed as the full list of stop IDs in
+    their desired order (index in the list == new order_index)."""
+    stop_ids: list[int]
+
+
 class StopOut(StopBase):
     id: int
     trip_id: int

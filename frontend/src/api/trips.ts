@@ -29,6 +29,9 @@ export const updateStop = (stopId: number, data: Partial<{
 
 export const deleteStop = (stopId: number) => api.delete(`/api/stops/${stopId}`);
 
+export const reorderStops = (tripId: number, stopIds: number[]) =>
+  api.patch<Stop[]>(`/api/trips/${tripId}/stops/reorder`, { stop_ids: stopIds }).then((r) => r.data);
+
 export const addActivity = (stopId: number, data: {
   name: string; category?: string; cost?: number; day_number?: number; notes?: string;
 }) => api.post<Activity>(`/api/stops/${stopId}/activities`, data).then((r) => r.data);

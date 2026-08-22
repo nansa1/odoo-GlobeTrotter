@@ -20,6 +20,8 @@ import ItineraryBuilder from "./pages/trips/ItineraryBuilder";
 import CreateTrip from "./pages/CreateTrip";
 import MyTrips from "./pages/MyTrips";
 import ItineraryView from "./pages/trips/ItineraryView";
+import Explore from "./pages/Explore";
+import Profile from "./pages/Profile";
 
 // /reset-password needs auth but must NOT run the must_reset_password
 // redirect from ProtectedRoute (that would just bounce it back to itself).
@@ -125,6 +127,28 @@ export default function App() {
                   <ProtectedRoute>
                     <AppLayout>
                       <ItineraryView />
+                    </AppLayout>
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/explore"
+                element={
+                  <ProtectedRoute>
+                    <AppLayout>
+                      <Explore />
+                    </AppLayout>
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/profile"
+                element={
+                  <ProtectedRoute>
+                    <AppLayout>
+                      <Profile />
                     </AppLayout>
                   </ProtectedRoute>
                 }

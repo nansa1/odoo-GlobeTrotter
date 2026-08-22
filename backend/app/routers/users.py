@@ -17,7 +17,7 @@ from app.core.deps import require_permission, get_current_user
 from app.core.security import hash_password
 from app.models.role import Role
 from app.models.user import User
-from app.schemas.user import UserOut, UserCreate, UserUpdate, AdminResetPasswordRequest
+from app.schemas.user import UserOut, UserCreate, UserUpdate, AdminResetPasswordRequest, MeUpdate
 
 router = APIRouter(prefix="/api/users", tags=["Users"])
 
@@ -66,6 +66,15 @@ def upload_my_photo(
     (MEDIA_DIR / filename).write_bytes(contents)
 
     user.photo_url = f"/media/avatars/{filename}"
+    db.commit()
+    db.refresh(user)
+    return _to_out(user)
+
+
+@router.patch("/me", response_model=UserOut)
+def update_my_profile(data: MeUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    for field, value in data.model_dump(exclude_unset=True).items():
+        setattr(user, field, value)
     db.commit()
     db.refresh(user)
     return _to_out(user)

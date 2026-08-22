@@ -16,6 +16,10 @@ export const deleteUser = (id: number) => api.delete(`/api/users/${id}`);
 export const adminResetPassword = (id: number, new_password: string) =>
   api.post(`/api/users/${id}/reset-password`, { new_password });
 
+export const updateMyProfile = (data: Partial<{
+  first_name: string; last_name: string; phone: string; city: string; country: string; additional_info: string;
+}>) => api.patch<User>("/api/users/me", data).then((r) => r.data);
+
 export const uploadMyPhoto = (file: File) => {
   const form = new FormData();
   form.append("file", file);

@@ -39,5 +39,17 @@ class UserUpdate(BaseModel):
     role_ids: list[int] | None = None
 
 
+class MeUpdate(BaseModel):
+    """Self-service profile edit -- Screen 12 (Profile/Settings). Deliberately
+    excludes username/email/roles/is_active: those are identity/admin-owned
+    fields, not something a user edits about themselves here."""
+    first_name: str | None = Field(default=None, max_length=100)
+    last_name: str | None = Field(default=None, max_length=100)
+    phone: str | None = Field(default=None, max_length=30)
+    city: str | None = Field(default=None, max_length=100)
+    country: str | None = Field(default=None, max_length=100)
+    additional_info: str | None = Field(default=None, max_length=1000)
+
+
 class AdminResetPasswordRequest(BaseModel):
     new_password: str = Field(min_length=8)

@@ -18,7 +18,7 @@ from app.models.user import User
 from app.models.trip import Trip, Stop, Activity
 from app.schemas.trip import (
     TripCreate, TripUpdate, TripOut, TripSummary,
-    StopCreate, StopUpdate, StopOut,
+    StopCreate, StopUpdate, StopOut, StopReorderRequest,
     ActivityCreate, ActivityUpdate, ActivityOut,
     BudgetSummary, BudgetByCategory, BudgetByStop,
 )
@@ -131,6 +131,30 @@ def add_stop(trip_id: int, data: StopCreate, db: Session = Depends(get_db), user
     db.commit()
     db.refresh(stop)
     return stop
+
+
+@router.patch("/trips/{trip_id}/stops/reorder", response_model=list[StopOut])
+def reorder_stops(
+    trip_id: int,
+    data: StopReorderRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Drag-and-drop reorder in the Itinerary Builder: the frontend sends
+    every stop_id for this trip in its new order; order_index is rewritten
+    to match (0, 1, 2, ...)."""
+    trip = _get_owned_trip(db, trip_id, user, with_children=True)
+    owned_ids = {s.id for s in trip.stops}
+
+    if set(data.stop_ids) != owned_ids:
+        raise HTTPException(status_code=400, detail="stop_ids must contain exactly this trip's stops")
+
+    by_id = {s.id: s for s in trip.stops}
+    for index, stop_id in enumerate(data.stop_ids):
+        by_id[stop_id].order_index = index
+    db.commit()
+
+    return sorted(trip.stops, key=lambda s: s.order_index)
 
 
 @router.patch("/stops/{stop_id}", response_model=StopOut)

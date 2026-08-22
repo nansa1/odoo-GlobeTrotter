@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { mediaUrl } from "../api/client";
 import clsx from "./clsx";
@@ -7,6 +7,7 @@ import clsx from "./clsx";
 const navItems = [
   { to: "/", label: "Dashboard", icon: "▦", end: true },
   { to: "/trips", label: "My Trips", icon: "🧳", end: true },
+  { to: "/explore", label: "Explore", icon: "🔍", end: true },
 ];
 
 const settingsPermissions = ["users:read", "users:manage", "roles:read", "roles:manage"];
@@ -88,7 +89,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="border-t border-border p-3">
-          <div className="flex items-center gap-2.5 rounded-control px-2 py-2">
+          <Link
+            to="/profile"
+            className="flex items-center gap-2.5 rounded-control px-2 py-2 transition-colors hover:bg-bg"
+          >
             <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-primary-soft text-xs font-semibold text-primary">
               {user?.photo_url ? (
                 <img src={mediaUrl(user.photo_url)} alt="" className="h-full w-full object-cover" />
@@ -100,7 +104,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
               <p className="truncate text-sm font-medium text-ink">{user?.username}</p>
               <p className="truncate text-xs text-ink-faint">{user?.email}</p>
             </div>
-          </div>
+          </Link>
           <button
             onClick={onLogout}
             className="mt-1 w-full rounded-control px-3 py-2 text-left text-sm font-medium text-ink-muted transition-colors hover:bg-bg hover:text-danger"

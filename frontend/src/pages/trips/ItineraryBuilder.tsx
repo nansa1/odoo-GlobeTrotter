@@ -1,6 +1,6 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type DragEvent, type FormEvent } from "react";
 import { useParams, Link } from "react-router-dom";
-import { getTrip, addStop, addActivity, deleteStop, deleteActivity, getBudgetSummary } from "../../api/trips";
+import { getTrip, addStop, addActivity, deleteStop, deleteActivity, getBudgetSummary, reorderStops } from "../../api/trips";
 import type { Trip, BudgetSummary } from "../../types";
 import Input from "../../components/Input";
 import Button from "../../components/Button";
@@ -56,54 +56,155 @@ export default function ItineraryBuilder() {
 
       {budget && <BudgetChart budget={budget} />}
 
-      <div className="space-y-4">
-        {trip.stops.length === 0 && (
-          <div className="rounded-card border border-dashed border-border p-8 text-center text-sm text-ink-faint">
-            No stops yet — add your first city above.
-          </div>
-        )}
-        {trip.stops.map((stop) => (
-          <div key={stop.id} className="rounded-card border border-border bg-surface p-5 shadow-card">
-            <div className="flex items-center justify-between">
+      <StopsList trip={trip} setTrip={setTrip} onChanged={load} />
+    </div>
+  );
+}
+
+/**
+ * Renders the trip's stops in order and supports reordering them by drag
+ * and drop (desktop) or the up/down buttons (keyboard/touch fallback).
+ * Reordering is optimistic: the local list re-sorts immediately, then
+ * PATCH /trips/{id}/stops/reorder persists it; on failure we reload from
+ * the server so the UI never drifts from what's actually saved.
+ */
+function StopsList({
+  trip,
+  setTrip,
+  onChanged,
+}: {
+  trip: Trip;
+  setTrip: (t: Trip) => void;
+  onChanged: () => void;
+}) {
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [savingOrder, setSavingOrder] = useState(false);
+
+  const persistOrder = async (stops: Trip["stops"]) => {
+    setTrip({ ...trip, stops });
+    setSavingOrder(true);
+    try {
+      await reorderStops(trip.id, stops.map((s) => s.id));
+    } catch {
+      onChanged(); // out of sync with the server -- reload the source of truth
+    } finally {
+      setSavingOrder(false);
+    }
+  };
+
+  const move = (from: number, to: number) => {
+    if (to < 0 || to >= trip.stops.length || from === to) return;
+    const next = [...trip.stops];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    persistOrder(next);
+  };
+
+  const onDragStart = (index: number) => (e: DragEvent) => {
+    setDragIndex(index);
+    e.dataTransfer.effectAllowed = "move";
+  };
+
+  const onDragOver = (index: number) => (e: DragEvent) => {
+    e.preventDefault(); // required to allow a drop
+    if (dragIndex === null || dragIndex === index) return;
+  };
+
+  const onDrop = (index: number) => (e: DragEvent) => {
+    e.preventDefault();
+    if (dragIndex === null || dragIndex === index) return;
+    move(dragIndex, index);
+    setDragIndex(null);
+  };
+
+  if (trip.stops.length === 0) {
+    return (
+      <div className="rounded-card border border-dashed border-border p-8 text-center text-sm text-ink-faint">
+        No stops yet — add your first city above.
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {savingOrder && <p className="text-xs text-ink-faint">Saving order...</p>}
+      {trip.stops.map((stop, index) => (
+        <div
+          key={stop.id}
+          draggable
+          onDragStart={onDragStart(index)}
+          onDragOver={onDragOver(index)}
+          onDrop={onDrop(index)}
+          className={`rounded-card border border-border bg-surface p-5 shadow-card transition-opacity ${
+            dragIndex === index ? "opacity-50" : ""
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <span
+                className="cursor-grab select-none text-ink-faint active:cursor-grabbing"
+                title="Drag to reorder"
+                aria-hidden
+              >
+                ⠿
+              </span>
+              <div className="flex flex-col">
+                <button
+                  onClick={() => move(index, index - 1)}
+                  disabled={index === 0}
+                  className="leading-none text-ink-faint hover:text-ink disabled:opacity-30"
+                  aria-label="Move stop earlier"
+                >
+                  ▲
+                </button>
+                <button
+                  onClick={() => move(index, index + 1)}
+                  disabled={index === trip.stops.length - 1}
+                  className="leading-none text-ink-faint hover:text-ink disabled:opacity-30"
+                  aria-label="Move stop later"
+                >
+                  ▼
+                </button>
+              </div>
               <div>
                 <h3 className="font-display text-base font-bold text-ink">
-                  {stop.city}{stop.country ? `, ${stop.country}` : ""}
+                  {index + 1}. {stop.city}{stop.country ? `, ${stop.country}` : ""}
                 </h3>
                 <p className="text-xs text-ink-faint">{stop.start_date} → {stop.end_date}</p>
               </div>
-              <button
-                onClick={() => deleteStop(stop.id).then(load)}
-                className="text-xs font-medium text-ink-faint hover:text-danger"
-              >
-                Remove stop
-              </button>
             </div>
-
-            <div className="mt-3 space-y-2">
-              {stop.activities.map((a) => (
-                <div key={a.id} className="flex items-center justify-between rounded-control bg-bg px-3 py-2 text-sm">
-                  <div>
-                    <span className="font-medium text-ink">Day {a.day_number}: {a.name}</span>
-                    {a.category && <span className="ml-2 text-xs text-ink-faint">{a.category}</span>}
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-ink-muted">₹{Number(a.cost).toFixed(2)}</span>
-                    <button
-                      onClick={() => deleteActivity(a.id).then(load)}
-                      className="text-ink-faint hover:text-danger"
-                      aria-label="Remove activity"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <AddActivityForm stopId={stop.id} stopCity={stop.city} startDate={stop.start_date} endDate={stop.end_date} onAdded={load} />
+            <button
+              onClick={() => deleteStop(stop.id).then(onChanged)}
+              className="text-xs font-medium text-ink-faint hover:text-danger"
+            >
+              Remove stop
+            </button>
           </div>
-        ))}
-      </div>
+
+          <div className="mt-3 space-y-2">
+            {stop.activities.map((a) => (
+              <div key={a.id} className="flex items-center justify-between rounded-control bg-bg px-3 py-2 text-sm">
+                <div>
+                  <span className="font-medium text-ink">Day {a.day_number}: {a.name}</span>
+                  {a.category && <span className="ml-2 text-xs text-ink-faint">{a.category}</span>}
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="text-ink-muted">₹{Number(a.cost).toFixed(2)}</span>
+                  <button
+                    onClick={() => deleteActivity(a.id).then(onChanged)}
+                    className="text-ink-faint hover:text-danger"
+                    aria-label="Remove activity"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <AddActivityForm stopId={stop.id} stopCity={stop.city} startDate={stop.start_date} endDate={stop.end_date} onAdded={onChanged} />
+        </div>
+      ))}
     </div>
   );
 }
