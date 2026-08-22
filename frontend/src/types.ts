@@ -158,3 +158,37 @@ export interface CommunityPost {
 }
 
 export type CommunitySortBy = "newest" | "oldest" | "popular";
+
+// --- Admin Panel (Screen 12) ----------------------------------------------
+
+export interface AdminOverview {
+  total_users: number;
+  total_trips: number;
+  total_community_posts: number;
+  trips_upcoming: number;
+  trips_ongoing: number;
+  trips_completed: number;
+  new_users_last_30_days: number;
+}
+
+export interface PopularCity {
+  city: string;
+  country?: string | null;
+  trip_count: number;
+}
+
+export interface PopularActivityCategory {
+  category: string;
+  count: number;
+  total_cost: number;
+}
+
+export interface MonthlyCount {
+  month: string;
+  count: number;
+}
+
+export interface AdminTrends {
+  new_users_by_month: MonthlyCount[];
+  new_trips_by_month: MonthlyCount[];
+}

@@ -25,6 +25,7 @@ import Profile from "./pages/Profile";
 import PublicItineraryView from "./pages/trips/PublicItineraryView";
 import CalendarView from "./pages/trips/CalendarView";
 import Community from "./pages/Community";
+import AdminPanel from "./pages/AdminPanel";
 
 // /reset-password needs auth but must NOT run the must_reset_password
 // redirect from ProtectedRoute (that would just bounce it back to itself).
@@ -197,6 +198,17 @@ export default function App() {
                 <ProtectedRoute permission={["roles:read", "roles:manage"]}>
                   <AppLayout>
                     <RolesPage />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute permission={["admin:analytics"]}>
+                  <AppLayout>
+                    <AdminPanel />
                   </AppLayout>
                 </ProtectedRoute>
               }

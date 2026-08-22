@@ -14,6 +14,7 @@ from app.routers import setup, auth, users, roles, trips
 from app.routers import setup, auth, users, roles, trips, catalog
 from app.routers import share
 from app.routers import community
+from app.routers import admin
 
 settings = get_settings()
 
@@ -31,6 +32,10 @@ def _migrate_trip_share_columns(engine):
             conn.exec_driver_sql("ALTER TABLE trips ADD COLUMN is_public BOOLEAN NOT NULL DEFAULT 0")
         if "share_token" not in existing_cols:
             conn.exec_driver_sql("ALTER TABLE trips ADD COLUMN share_token VARCHAR(32)")
+        if "created_at" not in existing_cols:
+            conn.exec_driver_sql("ALTER TABLE trips ADD COLUMN created_at DATETIME")
+            # backfill existing rows so admin trend charts have something to show
+            conn.exec_driver_sql("UPDATE trips SET created_at = CURRENT_TIMESTAMP WHERE created_at IS NULL")
         conn.commit()
 
 # Built frontend (npm run build in ../frontend) lands in frontend/dist.
@@ -69,6 +74,7 @@ app.include_router(trips.router)
 app.include_router(catalog.router)
 app.include_router(share.router)
 app.include_router(community.router)
+app.include_router(admin.router)
 
 
 # Uploaded profile photos (see routers/users.py upload_my_photo)

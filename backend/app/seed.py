@@ -22,6 +22,7 @@ DEFAULT_PERMISSIONS = [
     ("roles:read", "View roles and permissions"),
     ("roles:manage", "Create, edit, and delete roles"),
     ("settings:view", "View system settings area"),
+    ("admin:analytics", "View the Admin Panel (platform stats, trends, user management)"),
 ]
 
 

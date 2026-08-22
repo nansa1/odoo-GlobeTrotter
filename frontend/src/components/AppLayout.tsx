@@ -12,7 +12,7 @@ const navItems = [
   { to: "/community", label: "Community", icon: "💬", end: true },
 ];
 
-const settingsPermissions = ["users:read", "users:manage", "roles:read", "roles:manage"];
+const settingsPermissions = ["users:read", "users:manage", "roles:read", "roles:manage", "admin:analytics"];
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   const { user, logout, hasPermission } = useAuth();
@@ -58,6 +58,20 @@ export default function AppLayout({ children }: { children: ReactNode }) {
               <p className="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
                 System Settings
               </p>
+              {hasPermission("admin:analytics") && (
+                <NavLink
+                  to="/admin"
+                  className={({ isActive }) =>
+                    clsx(
+                      "flex items-center gap-2.5 rounded-control px-3 py-2 text-sm font-medium transition-colors",
+                      isActive ? "bg-primary-soft text-primary" : "text-ink-muted hover:bg-bg hover:text-ink"
+                    )
+                  }
+                >
+                  <span className="text-base leading-none">📊</span>
+                  Admin Panel
+                </NavLink>
+              )}
               {hasPermission("users:read", "users:manage") && (
                 <NavLink
                   to="/system-settings/users"
