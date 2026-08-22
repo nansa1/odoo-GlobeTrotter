@@ -7,6 +7,7 @@ import clsx from "./clsx";
 const navItems = [
   { to: "/", label: "Dashboard", icon: "▦", end: true },
   { to: "/trips", label: "My Trips", icon: "🧳", end: true },
+  { to: "/calendar", label: "Calendar", icon: "📅", end: true },
   { to: "/explore", label: "Explore", icon: "🔍", end: true },
 ];
 

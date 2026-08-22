@@ -9,7 +9,7 @@ date range, so there's nothing to keep in sync as time passes.
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import Column, Integer, String, Date, Text, Numeric, ForeignKey
+from sqlalchemy import Column, Integer, String, Date, Text, Numeric, ForeignKey, Boolean
 from sqlalchemy.orm import relationship
 
 from app.core.database import Base
@@ -25,6 +25,13 @@ class Trip(Base):
     start_date = Column(Date, nullable=False)
     end_date = Column(Date, nullable=False)
     cover_photo = Column(String(500), nullable=True)
+
+    # Public sharing: a trip becomes viewable (read-only, no auth) at
+    # /share/{share_token} once is_public is flipped on. The token is
+    # generated once and kept stable across share/unshare toggles so a
+    # previously-shared link starts working again if re-enabled.
+    is_public = Column(Boolean, nullable=False, default=False, server_default="0")
+    share_token = Column(String(32), nullable=True, unique=True, index=True)
 
     stops = relationship(
         "Stop", back_populates="trip", cascade="all, delete-orphan", order_by="Stop.order_index"

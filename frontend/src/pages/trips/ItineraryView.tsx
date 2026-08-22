@@ -1,70 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { getTrip } from "../../api/trips";
-import type { Trip, Stop, Activity } from "../../types";
+import type { Trip, Activity } from "../../types";
 import Alert from "../../components/Alert";
-
-interface DayEntry {
-  date: Date;
-  dateLabel: string;
-  stop: Stop | null;
-  localDayNumber: number | null;
-  activities: Activity[];
-}
-
-function toLocalDate(iso: string): Date {
-  return new Date(iso + "T00:00:00");
-}
-
-function daysBetweenInclusive(start: Date, end: Date): number {
-  return Math.max(Math.round((end.getTime() - start.getTime()) / 86400000) + 1, 1);
-}
-
-/** Walks every calendar day of the trip, finds which stop covers it (if any),
- *  and attaches that stop's activities scheduled for the matching local day
- *  number (day_number is relative to each stop's own start_date). */
-function buildDayEntries(trip: Trip): DayEntry[] {
-  const tripStart = toLocalDate(trip.start_date);
-  const tripEnd = toLocalDate(trip.end_date);
-  const totalDays = daysBetweenInclusive(tripStart, tripEnd);
-
-  return Array.from({ length: totalDays }, (_, i) => {
-    const date = new Date(tripStart);
-    date.setDate(date.getDate() + i);
-
-    const stop = trip.stops.find((s) => {
-      const stopStart = toLocalDate(s.start_date);
-      const stopEnd = toLocalDate(s.end_date);
-      return date >= stopStart && date <= stopEnd;
-    }) ?? null;
-
-    let localDayNumber: number | null = null;
-    let activities: Activity[] = [];
-    if (stop) {
-      const stopStart = toLocalDate(stop.start_date);
-      localDayNumber = Math.round((date.getTime() - stopStart.getTime()) / 86400000) + 1;
-      activities = stop.activities.filter((a) => a.day_number === localDayNumber);
-    }
-
-    return {
-      date,
-      dateLabel: date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }),
-      stop,
-      localDayNumber,
-      activities,
-    };
-  });
-}
-
-const categoryColors: Record<string, string> = {
-  Sightseeing: "bg-primary-soft text-primary",
-  Food: "bg-success-soft text-success",
-  Adventure: "bg-danger-soft text-danger",
-  Transport: "bg-bg text-ink-muted",
-  Stay: "bg-bg text-ink-muted",
-  Shopping: "bg-primary-soft text-primary",
-  Entertainment: "bg-primary-soft text-primary",
-};
+import { type DayEntry, buildDayEntries, categoryColors } from "../../lib/itineraryDays";
+import ShareModal from "../../components/ShareModal";
 
 function ActivityRow({ activity }: { activity: Activity }) {
   const badgeClass = (activity.category && categoryColors[activity.category]) || "bg-bg text-ink-muted";
@@ -180,10 +120,13 @@ export default function ItineraryView() {
   const [trip, setTrip] = useState<Trip | null>(null);
   const [error, setError] = useState("");
   const [mode, setMode] = useState<"list" | "calendar">("list");
+  const [shareOpen, setShareOpen] = useState(false);
 
-  useEffect(() => {
+  const load = () => {
     getTrip(id).then(setTrip).catch(() => setError("Couldn't load this trip"));
-  }, [id]);
+  };
+
+  useEffect(load, [id]);
 
   const dayEntries = useMemo(() => (trip ? buildDayEntries(trip) : []), [trip]);
 
@@ -203,20 +146,30 @@ export default function ItineraryView() {
           </p>
         </div>
 
-        <div className="flex shrink-0 gap-1 rounded-control border border-border bg-surface p-1">
-          {(["list", "calendar"] as const).map((m) => (
-            <button
-              key={m}
-              onClick={() => setMode(m)}
-              className={`rounded-control px-3 py-1.5 text-sm font-medium capitalize transition-colors ${
-                mode === m ? "bg-primary-soft text-primary" : "text-ink-faint hover:text-ink"
-              }`}
-            >
-              {m}
-            </button>
-          ))}
+        <div className="flex shrink-0 items-center gap-3">
+          <div className="flex gap-1 rounded-control border border-border bg-surface p-1">
+            {(["list", "calendar"] as const).map((m) => (
+              <button
+                key={m}
+                onClick={() => setMode(m)}
+                className={`rounded-control px-3 py-1.5 text-sm font-medium capitalize transition-colors ${
+                  mode === m ? "bg-primary-soft text-primary" : "text-ink-faint hover:text-ink"
+                }`}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={() => setShareOpen(true)}
+            className="rounded-control border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-bg"
+          >
+            {trip.is_public ? "🔗 Shared" : "Share"}
+          </button>
         </div>
       </div>
+
+      {shareOpen && <ShareModal trip={trip} onClose={() => setShareOpen(false)} onChanged={load} />}
 
       {mode === "calendar" ? (
         <CalendarGrid entries={dayEntries} />

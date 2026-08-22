@@ -12,8 +12,25 @@ from app.routers import setup, auth, users, roles
 from app import seed
 from app.routers import setup, auth, users, roles, trips 
 from app.routers import setup, auth, users, roles, trips, catalog
+from app.routers import share
 
 settings = get_settings()
+
+
+def _migrate_trip_share_columns(engine):
+    """Base.metadata.create_all only creates *missing* tables -- it won't
+    add new columns to a trips table that already exists from before the
+    sharing feature. This adds them in place (SQLite only) so existing
+    app.db files from earlier in the hackathon don't need to be deleted."""
+    if not settings.DATABASE_URL.startswith("sqlite"):
+        return
+    with engine.connect() as conn:
+        existing_cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(trips)")}
+        if "is_public" not in existing_cols:
+            conn.exec_driver_sql("ALTER TABLE trips ADD COLUMN is_public BOOLEAN NOT NULL DEFAULT 0")
+        if "share_token" not in existing_cols:
+            conn.exec_driver_sql("ALTER TABLE trips ADD COLUMN share_token VARCHAR(32)")
+        conn.commit()
 
 # Built frontend (npm run build in ../frontend) lands in frontend/dist.
 # Serving it from here means one process/port for the whole app -- no CORS,
@@ -24,6 +41,7 @@ FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "di
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    _migrate_trip_share_columns(engine)
     db = SessionLocal()
     try:
         seed.run_seed(db)
@@ -47,7 +65,8 @@ app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(roles.router)
 app.include_router(trips.router)
-app.include_router(catalog.router) 
+app.include_router(catalog.router)
+app.include_router(share.router)
 
 
 # Uploaded profile photos (see routers/users.py upload_my_photo)

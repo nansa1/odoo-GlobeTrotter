@@ -68,7 +68,27 @@ export interface Trip {
   end_date: string;
   cover_photo?: string | null;
   status: TripStatus;
+  is_public: boolean;
+  share_token?: string | null;
   stops: Stop[];
+}
+
+/** What a non-owner sees at /share/:token -- same shape minus ownership fields. */
+export interface PublicTrip {
+  id: number;
+  name: string;
+  description?: string | null;
+  start_date: string;
+  end_date: string;
+  cover_photo?: string | null;
+  status: TripStatus;
+  stops: Stop[];
+}
+
+export interface ShareStatus {
+  is_public: boolean;
+  share_token: string | null;
+  share_path: string | null;
 }
 
 export interface TripSummary {

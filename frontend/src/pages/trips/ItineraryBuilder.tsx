@@ -12,6 +12,7 @@ import ActivityPickerModal from "../../components/ActivityPickerModal";
 import type { CatalogCity, CatalogActivity as CatalogActivityType } from "../../types";
 import { searchCities } from "../../api/catalog";
 import Modal from "../../components/Modal";
+import ShareModal from "../../components/ShareModal";
 
 export default function ItineraryBuilder() {
   const { tripId } = useParams<{ tripId: string }>();
@@ -20,6 +21,7 @@ export default function ItineraryBuilder() {
   const [trip, setTrip] = useState<Trip | null>(null);
   const [budget, setBudget] = useState<BudgetSummary | null>(null);
   const [error, setError] = useState("");
+  const [shareOpen, setShareOpen] = useState(false);
 
   const load = () => {
     getTrip(id).then(setTrip).catch(() => setError("Couldn't load this trip"));
@@ -43,14 +45,24 @@ export default function ItineraryBuilder() {
               {budget && ` · ₹${Number(budget.total_cost).toFixed(2)} total · ₹${Number(budget.avg_cost_per_day).toFixed(2)}/day`}
             </p>
           </div>
-          <Link
-            to={`/trips/${trip.id}/view`}
-            className="shrink-0 rounded-control border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-bg"
-          >
-            View Itinerary →
-          </Link>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              onClick={() => setShareOpen(true)}
+              className="rounded-control border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-bg"
+            >
+              {trip.is_public ? "🔗 Shared" : "Share"}
+            </button>
+            <Link
+              to={`/trips/${trip.id}/view`}
+              className="rounded-control border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-bg"
+            >
+              View Itinerary →
+            </Link>
+          </div>
         </div>
       </div>
+
+      {shareOpen && <ShareModal trip={trip} onClose={() => setShareOpen(false)} onChanged={load} />}
 
       <AddStopForm tripId={id} onAdded={load} />
 
@@ -340,13 +352,13 @@ function AddActivityForm({
     setDayNumber(dayOptions[0].dayNumber);
   };
 
-  const onCatalogPick = async (activity: CatalogActivityType) => {
+  const onCatalogPick = async (activity: CatalogActivityType, pickedDayNumber: number) => {
     setPickerOpen(false);
     await submitActivity({
       name: activity.name,
       category: activity.category,
       cost: Number(activity.typical_cost),
-      day_number: dayOptions[0].dayNumber,
+      day_number: pickedDayNumber,
     });
   };
 
@@ -399,19 +411,29 @@ function AddActivityForm({
       </form>
 
       {pickerOpen && (
-        <ActivityCityResolver stopCity={stopCity} onClose={() => setPickerOpen(false)} onSelect={onCatalogPick} />
+        <ActivityCityResolver
+          stopCity={stopCity}
+          dayOptions={dayOptions}
+          initialDayNumber={dayNumber}
+          onClose={() => setPickerOpen(false)}
+          onSelect={onCatalogPick}
+        />
       )}
     </div>
   );
 }
 function ActivityCityResolver({
   stopCity,
+  dayOptions,
+  initialDayNumber,
   onClose,
   onSelect,
 }: {
   stopCity: string;
+  dayOptions: { dayNumber: number; label: string }[];
+  initialDayNumber: number;
   onClose: () => void;
-  onSelect: (activity: CatalogActivityType) => void;
+  onSelect: (activity: CatalogActivityType, dayNumber: number) => void;
 }) {
   const [cityId, setCityId] = useState<number | null | "not-found">(null);
 
@@ -432,5 +454,14 @@ function ActivityCityResolver({
       </Modal>
     );
   }
-  return <ActivityPickerModal cityId={cityId} cityName={stopCity} onClose={onClose} onSelect={onSelect} />;
+  return (
+    <ActivityPickerModal
+      cityId={cityId}
+      cityName={stopCity}
+      dayOptions={dayOptions}
+      initialDayNumber={initialDayNumber}
+      onClose={onClose}
+      onSelect={onSelect}
+    />
+  );
 }

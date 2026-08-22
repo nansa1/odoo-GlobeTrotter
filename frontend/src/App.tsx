@@ -22,6 +22,8 @@ import MyTrips from "./pages/MyTrips";
 import ItineraryView from "./pages/trips/ItineraryView";
 import Explore from "./pages/Explore";
 import Profile from "./pages/Profile";
+import PublicItineraryView from "./pages/trips/PublicItineraryView";
+import CalendarView from "./pages/trips/CalendarView";
 
 // /reset-password needs auth but must NOT run the must_reset_password
 // redirect from ProtectedRoute (that would just bounce it back to itself).
@@ -76,6 +78,9 @@ export default function App() {
                 </RequireLogin>
               }
             />
+
+            {/* Public shared itinerary -- no login required to view */}
+            <Route path="/share/:token" element={<PublicItineraryView />} />
 
             {/* Everything below requires a full login (reset already done) */}
             <Route
@@ -138,6 +143,17 @@ export default function App() {
                   <ProtectedRoute>
                     <AppLayout>
                       <Explore />
+                    </AppLayout>
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/calendar"
+                element={
+                  <ProtectedRoute>
+                    <AppLayout>
+                      <CalendarView />
                     </AppLayout>
                   </ProtectedRoute>
                 }

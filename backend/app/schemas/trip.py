@@ -91,10 +91,34 @@ class TripOut(TripBase):
     id: int
     user_id: int
     status: str
+    is_public: bool = False
+    share_token: str | None = None
     stops: list[StopOut] = []
 
     class Config:
         from_attributes = True
+
+
+class PublicTripOut(BaseModel):
+    """What a non-owner sees at /share/{token} -- same shape as TripOut minus
+    ownership/sharing internals (user_id, is_public, share_token itself)."""
+    id: int
+    name: str
+    description: str | None = None
+    start_date: date
+    end_date: date
+    cover_photo: str | None = None
+    status: str
+    stops: list[StopOut] = []
+
+    class Config:
+        from_attributes = True
+
+
+class ShareStatus(BaseModel):
+    is_public: bool
+    share_token: str | None
+    share_path: str | None = None  # frontend route, e.g. "/share/abc123"
 
 
 class TripSummary(BaseModel):

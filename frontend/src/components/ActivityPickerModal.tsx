@@ -3,18 +3,31 @@ import Modal from "./Modal";
 import { getCityActivities } from "../api/catalog";
 import type { CatalogActivity } from "../types";
 
+interface DayOption {
+  dayNumber: number;
+  label: string;
+}
+
 export default function ActivityPickerModal({
   cityId,
   cityName,
+  dayOptions,
+  initialDayNumber,
   onClose,
   onSelect,
 }: {
   cityId: number;
   cityName: string;
+  /** Every valid day for the stop this activity is being added to -- shown
+   *  as a dropdown so the picker can't silently drop an activity onto the
+   *  wrong day (previously this always defaulted to Day 1). */
+  dayOptions: DayOption[];
+  initialDayNumber: number;
   onClose: () => void;
-  onSelect: (activity: CatalogActivity) => void;
+  onSelect: (activity: CatalogActivity, dayNumber: number) => void;
 }) {
   const [activities, setActivities] = useState<CatalogActivity[] | null>(null);
+  const [dayNumber, setDayNumber] = useState(initialDayNumber);
 
   useEffect(() => {
     getCityActivities(cityId).then(setActivities);
@@ -22,6 +35,22 @@ export default function ActivityPickerModal({
 
   return (
     <Modal title={`Popular in ${cityName}`} onClose={onClose}>
+      <div className="mb-3 flex items-center justify-between gap-3 border-b border-border pb-3">
+        <label htmlFor="picker-day" className="text-xs font-medium text-ink-faint">
+          Add to
+        </label>
+        <select
+          id="picker-day"
+          value={dayNumber}
+          onChange={(e) => setDayNumber(Number(e.target.value))}
+          className="h-9 rounded-control border border-border bg-surface px-2.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+        >
+          {dayOptions.map((d) => (
+            <option key={d.dayNumber} value={d.dayNumber}>{d.label}</option>
+          ))}
+        </select>
+      </div>
+
       <div className="max-h-96 space-y-1.5 overflow-y-auto">
         {activities === null ? (
           <p className="py-6 text-center text-sm text-ink-faint">Loading...</p>
@@ -31,7 +60,7 @@ export default function ActivityPickerModal({
           activities.map((a) => (
             <button
               key={a.id}
-              onClick={() => onSelect(a)}
+              onClick={() => onSelect(a, dayNumber)}
               className="flex w-full items-start justify-between gap-3 rounded-control px-3 py-2.5 text-left text-sm transition-colors hover:bg-bg"
             >
               <div className="min-w-0">

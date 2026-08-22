@@ -1,5 +1,5 @@
 import { api } from "./client";
-import type { Trip, TripSummary, Stop, Activity, BudgetSummary } from "../types";
+import type { Trip, TripSummary, Stop, Activity, BudgetSummary, ShareStatus } from "../types";
 
 export const listTrips = () => api.get<TripSummary[]>("/api/trips").then((r) => r.data);
 
@@ -44,3 +44,14 @@ export const deleteActivity = (activityId: number) => api.delete(`/api/activitie
 
 export const getBudgetSummary = (tripId: number) =>
   api.get<BudgetSummary>(`/api/trips/${tripId}/budget-summary`).then((r) => r.data);
+
+// --- sharing (owner side) ---------------------------------------------
+
+export const getShareStatus = (tripId: number) =>
+  api.get<ShareStatus>(`/api/trips/${tripId}/share`).then((r) => r.data);
+
+export const enableShare = (tripId: number) =>
+  api.post<ShareStatus>(`/api/trips/${tripId}/share`).then((r) => r.data);
+
+export const disableShare = (tripId: number) =>
+  api.delete<ShareStatus>(`/api/trips/${tripId}/share`).then((r) => r.data);
